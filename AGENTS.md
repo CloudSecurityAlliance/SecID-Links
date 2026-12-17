@@ -1,0 +1,12 @@
+# AGENTS.md
+
+Guidance for AI agents and contributors working in this repository.
+
+- **Read [README.md](README.md) first.** It defines the layout, the file formats and the rules.
+- **Never hand-edit a list.** Lists are written by generators that read the provider's own source. Fix the generator and run it again.
+- **Identifiers only.** Never add titles, descriptions, extracted text or any other content. Content does not belong in this repository.
+- **Keep the provider's exact form.** No lowercasing, stripping or reformatting of identifiers.
+- **Lists only grow.** Do not remove an identifier the provider has withdrawn.
+- **The layout mirrors SecID's registry** (`<type>/<tld>/<domain>/<source>`). Check the namespace in [SecID](https://github.com/CloudSecurityAlliance/SecID) before adding a source.
+- Agent-authored commits end with `AI-Agent: <Name>`; agent PR bodies and comments start with `*Agent: <Name> (SecID governing agent)*`.
+- Every change goes issue, then PR, then merge, with an independent review before merging.

@@ -1,0 +1,81 @@
+# SecID-Links
+
+The public index of [SecID](https://github.com/CloudSecurityAlliance/SecID): the identifiers each provider has issued, and how to find the ones that are not listed.
+
+SecID's registry says what a source is and how its identifiers are shaped (a regex). This repository says which identifiers actually exist. Together they let a resolver answer two questions: *does this look like a NIST 800-53 control?* (the registry's regex) and *is `AC-2(1)` a real one?* (the list here).
+
+The content behind these identifiers (extracted text, summaries, structured records) is kept separately and is not part of this repository. This repository holds identifiers and lookup rules only.
+
+## What is listed
+
+**Every item, where that is practical.** A source is listed in full unless its identifier space is huge, changes constantly, or adds little value as a copy. For those, this repository holds **rules**: how to match an identifier and where the complete, current list is published.
+
+| Source | Here |
+|---|---|
+| DISA STIG rules, CWE, ATT&CK, NIST 800-53 controls, NIST publications | Every identifier |
+| CVE, GHSA, OSV | Rules only: the providers publish complete, current lists (the CVE list on GitHub, cve.org, NVD, the advisory databases) |
+
+## Layout
+
+The same layout as SecID's registry: type, then the domain in reverse-DNS, then one set of files per source.
+
+```
+<type>/<tld>/<domain>[/<path>]/<source>.txt         every identifier, one per line
+<type>/<tld>/<domain>[/<path>]/<source>.meta.json   where the list came from
+<type>/<tld>/<domain>[/<path>]/<source>.rules.json  rules, for a source that is not listed
+```
+
+Examples:
+
+```
+control/mil/disa/stig.txt
+control/gov/nist/800-53/rev5.txt       versioned catalogues: one list per version
+weakness/org/mitre/cwe.txt
+ttp/org/mitre/attack.txt
+advisory/org/mitre/cve.rules.json
+```
+
+## File formats
+
+**`<source>.txt`**: one identifier per line, sorted, UTF-8, in the provider's exact form (`AC-2(1)`, `RHSA-2026:0932`, `V-230221`). No normalisation: no lowercasing, no character stripping.
+
+**`<source>.meta.json`**:
+
+```json
+{
+  "secid": "secid:control/disa.mil/stig",
+  "source_url": "https://public.cyber.mil/stigs/srg-stig-library-compilations/",
+  "source_version": "U_SRG-STIG_Library_October_2026.zip",
+  "generated": "2026-12-17",
+  "generator": "scripts/sync-disa-stigs.py",
+  "count": 14104
+}
+```
+
+**`<source>.rules.json`**: the identifier pattern, and where the full list and each record can be found.
+
+```json
+{
+  "secid": "secid:advisory/mitre.org/cve",
+  "pattern": "^CVE-\\d{4}-\\d{4,}$",
+  "complete_list": "https://github.com/CVEProject/cvelistV5",
+  "record_url": "https://www.cve.org/CVERecord?id={id}",
+  "why_not_listed": "Large and changes daily; the provider publishes a complete, current list."
+}
+```
+
+## Rules
+
+- **Generated, never hand-edited.** Every list is written by a generator that reads the provider's own machine-readable source (OSCAL, STIX, the CWE XML, the DISA compilation, NIST's catalogue, EUR-Lex). A wrong entry is fixed in the generator, and the generator is run again.
+- **Identifiers only.** No titles, descriptions or other content.
+- **Lists only grow.** An identifier the provider withdraws stays listed, so that existing references keep resolving.
+
+## How resolvers use it
+
+SecID's resolver checks the registry's regex first, then the list here. An identifier that matches the regex but is not listed is still returned, flagged as not in the list as of its generation date, because a list always lags its provider a little. A source with only rules is checked against the regex alone.
+
+Design and status: [SecID #584](https://github.com/CloudSecurityAlliance/SecID/issues/584).
+
+## License
+
+[CC0 1.0](LICENSE), the same as SecID's registry.
