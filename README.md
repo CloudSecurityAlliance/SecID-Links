@@ -21,7 +21,6 @@ The same layout as SecID's registry: type, then the domain in reverse-DNS, then 
 
 ```
 <type>/<tld>/<domain>[/<path>]/<source>.csv         every identifier, one per row, with a link or a rule
-<type>/<tld>/<domain>[/<path>]/<source>.meta.json   where the list came from
 <type>/<tld>/<domain>[/<path>]/<source>.rules.json  how to match identifiers and build their links
 ```
 
@@ -63,19 +62,6 @@ X-2,
 
 **Empty links are the to-do list.** Every row with an empty `link` is an identifier we know about but cannot yet send anyone to. Counting them per source shows what is missing and needs finding; filling one in is fixing a gap, not changing a rule.
 
-**`<source>.meta.json`**:
-
-```json
-{
-  "secid": "secid:control/disa.mil/stig",
-  "source_url": "https://public.cyber.mil/stigs/srg-stig-library-compilations/",
-  "source_version": "U_SRG-STIG_Library_October_2026.zip",
-  "generated": "2026-12-17",
-  "generator": "scripts/sync-disa-stigs.py",
-  "count": 14104
-}
-```
-
 **`<source>.rules.json`**: how identifiers are matched and how their links are built. Every rule is a URL template (`{id}` is replaced by the identifier) or a fixed URL, and applies only where a row names it. A source that is not listed has a rules file and no CSV, and names its rule in `lookup_rule`.
 
 ```json
@@ -116,12 +102,12 @@ X-2,
 ## Rules
 
 - **Generated, never hand-edited.** Every list is written by a generator that reads the provider's own machine-readable source (OSCAL, STIX, the CWE XML, the DISA compilation, NIST's catalogue, EUR-Lex). A wrong entry is fixed in the generator, and the generator is run again.
-- **Identifiers only.** No titles, descriptions or other content.
-- **Lists only grow.** An identifier the provider withdraws stays listed, so that existing references keep resolving.
+- **Identifiers and links only.** Each source has a list (`<source>.csv`), a rules file (`<source>.rules.json`), or both, and nothing else: no titles or descriptions, and no dates, statuses or counts.
+- **Lists only grow.** An identifier the provider withdraws, retires or lets expire stays listed, unmarked, so that existing references keep resolving. An expired identifier is still an identifier.
 
 ## How resolvers use it
 
-SecID's resolver checks the registry's regex first, then the list here. An identifier that matches the regex but is not listed is still returned, flagged as not in the list as of its generation date, because a list always lags its provider a little. A listed identifier with an empty link is returned as found, with no link and a note that its link has not been found yet. A source with only rules is checked against the regex and linked through its `lookup_rule`.
+SecID's resolver checks the registry's regex first, then the list here. An identifier that matches the regex but is not listed is still returned, flagged as not in the list, because a list always lags its provider a little. A listed identifier with an empty link is returned as found, with no link and a note that its link has not been found yet. A source with only rules is checked against the regex and linked through its `lookup_rule`.
 
 Design and status: [SecID #584](https://github.com/CloudSecurityAlliance/SecID/issues/584).
 
