@@ -20,7 +20,7 @@ The content behind these identifiers (extracted text, summaries, structured reco
 The same layout as SecID's registry: type, then the domain in reverse-DNS, then one set of files per source.
 
 ```
-<type>/<tld>/<domain>[/<path>]/<source>.txt         every identifier, one per line
+<type>/<tld>/<domain>[/<path>]/<source>.csv         every identifier, one per row, with an optional link
 <type>/<tld>/<domain>[/<path>]/<source>.meta.json   where the list came from
 <type>/<tld>/<domain>[/<path>]/<source>.rules.json  rules, for a source that is not listed
 ```
@@ -28,16 +28,30 @@ The same layout as SecID's registry: type, then the domain in reverse-DNS, then 
 Examples:
 
 ```
-control/mil/disa/stig.txt
-control/gov/nist/800-53/rev5.txt       versioned catalogues: one list per version
-weakness/org/mitre/cwe.txt
-ttp/org/mitre/attack.txt
+control/mil/disa/stig.csv
+control/gov/nist/800-53/rev5.csv       versioned catalogues: one list per version
+weakness/org/mitre/cwe.csv
+ttp/org/mitre/attack.csv
 advisory/org/mitre/cve.rules.json
 ```
 
 ## File formats
 
-**`<source>.txt`**: one identifier per line, sorted, UTF-8, in the provider's exact form (`AC-2(1)`, `RHSA-2026:0932`, `V-230221`). No normalisation: no lowercasing, no character stripping.
+**`<source>.csv`**: one identifier per row, sorted by `id`, UTF-8, [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180) CSV with a header row.
+
+```csv
+id,url
+AC-2,
+AC-2(1),
+V-230221,https://dl.dod.cyber.mil/wp-content/uploads/stigs/zip/U_RHEL_8_V2R8_STIG.zip
+```
+
+| Column | Required | Meaning |
+|---|---|---|
+| `id` | Yes | The identifier in the provider's exact form (`AC-2(1)`, `RHSA-2026:0932`, `V-230221`). No normalisation: no lowercasing, no character stripping. Unique within the file. |
+| `url` | No | The item's own link. Leave it blank when the registry's URL template for the source gives the right link; fill it in when the provider's links do not follow a pattern. A filled-in link overrides the template for that item. `https://` only. |
+
+Quote a field (`"..."`) when it contains a comma, a quote or a line break, as RFC 4180 says.
 
 **`<source>.meta.json`**:
 
