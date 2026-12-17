@@ -41,7 +41,7 @@ advisory/org/mitre/cve.rules.json
 
 **Byte-for-byte stable, so that a regeneration changes only the rows that really changed:**
 
-- **Rows are sorted by `id` in plain code point order** (the same as UTF-8 byte order): Python `sorted()`, `LC_ALL=C sort`, JavaScript's default `sort()` on strings in the BMP. Never a locale-aware or "natural" sort, which differ between machines. This puts `AC-10` before `AC-2`, which is fine: the files are read by programs, and the order exists so that diffs stay small.
+- **Rows are sorted by the UTF-8 bytes of `id`.** Simple, universal, and the same on every machine: no locale, no language rules, no "natural" sorting. The reference implementation is Python: `rows.sort(key=lambda r: r["id"].encode("utf-8"))`, which gives the same order as Python's plain `sorted()` on strings and as `LC_ALL=C sort`. A generator in any other language must match it. This puts `AC-10` before `AC-2`; that is fine, because the order exists to keep diffs small, not for reading.
 - `\n` line endings, a final newline, no byte-order mark, no trailing spaces.
 - Fields are quoted only when RFC 4180 requires it (a comma, a quote or a line break).
 
