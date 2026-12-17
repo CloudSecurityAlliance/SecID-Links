@@ -6,7 +6,7 @@ Guidance for AI agents and contributors working in this repository.
 - **Never hand-edit a list.** Lists are written by generators that read the provider's own source. Fix the generator and run it again.
 - **Identifiers only.** Never add titles, descriptions, extracted text or any other content. Content does not belong in this repository.
 - **Keep the provider's exact form.** No lowercasing, stripping or reformatting of identifiers.
-- **Lists are CSV** (`id,url`, header row, RFC 4180, sorted by `id`). Leave `url` blank when the registry's URL template already gives the right link.
+- **Lists are CSV** (`id,link`, header row, RFC 4180, sorted by `id`). `link` is blank (the source's `default` rule), `rule:<name>` (a named rule in `<source>.rules.json`), or a direct `https://` link for an item that follows no rule.
 - **Lists only grow.** Do not remove an identifier the provider has withdrawn.
 - **The layout mirrors SecID's registry** (`<type>/<tld>/<domain>/<source>`). Check the namespace in [SecID](https://github.com/CloudSecurityAlliance/SecID) before adding a source.
 - Agent-authored commits end with `AI-Agent: <Name>`; agent PR bodies and comments start with `*Agent: <Name> (SecID governing agent)*`.

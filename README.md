@@ -20,9 +20,9 @@ The content behind these identifiers (extracted text, summaries, structured reco
 The same layout as SecID's registry: type, then the domain in reverse-DNS, then one set of files per source.
 
 ```
-<type>/<tld>/<domain>[/<path>]/<source>.csv         every identifier, one per row, with an optional link
+<type>/<tld>/<domain>[/<path>]/<source>.csv         every identifier, one per row, with a link or a rule
 <type>/<tld>/<domain>[/<path>]/<source>.meta.json   where the list came from
-<type>/<tld>/<domain>[/<path>]/<source>.rules.json  rules, for a source that is not listed
+<type>/<tld>/<domain>[/<path>]/<source>.rules.json  how to match identifiers and build their links
 ```
 
 Examples:
@@ -40,16 +40,17 @@ advisory/org/mitre/cve.rules.json
 **`<source>.csv`**: one identifier per row, sorted by `id`, UTF-8, [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180) CSV with a header row.
 
 ```csv
-id,url
+id,link
 AC-2,
 AC-2(1),
-V-230221,https://dl.dod.cyber.mil/wp-content/uploads/stigs/zip/U_RHEL_8_V2R8_STIG.zip
+V-230221,rule:document-zip
+X-1,https://example.org/odd-page-for-x1
 ```
 
 | Column | Required | Meaning |
 |---|---|---|
 | `id` | Yes | The identifier in the provider's exact form (`AC-2(1)`, `RHSA-2026:0932`, `V-230221`). No normalisation: no lowercasing, no character stripping. Unique within the file. |
-| `url` | No | The item's own link. Leave it blank when the registry's URL template for the source gives the right link; fill it in when the provider's links do not follow a pattern. A filled-in link overrides the template for that item. `https://` only. |
+| `link` | No | How to reach the item. **Blank**: the source's `default` rule. **`rule:<name>`**: the named rule in `<source>.rules.json`. **`https://...`**: a direct link, for an item whose link follows no rule. |
 
 Quote a field (`"..."`) when it contains a comma, a quote or a line break, as RFC 4180 says.
 
@@ -66,17 +67,39 @@ Quote a field (`"..."`) when it contains a comma, a quote or a line break, as RF
 }
 ```
 
-**`<source>.rules.json`**: the identifier pattern, and where the full list and each record can be found.
+**`<source>.rules.json`**: how identifiers are matched and how their links are built. Every rule is a URL template (`{id}` is replaced by the identifier) or a fixed URL. The `default` rule applies to every row whose `link` is blank. A source that is not listed has a rules file and no CSV.
+
+```json
+{
+  "secid": "secid:control/disa.mil/rhel-8",
+  "pattern": "^V-\\d+$",
+  "rules": {
+    "default": {"url": "https://dl.dod.cyber.mil/wp-content/uploads/stigs/zip/U_RHEL_8_V2R8_STIG.zip",
+                "note": "DISA publishes no per-rule page; the rule is inside this document."}
+  }
+}
+```
 
 ```json
 {
   "secid": "secid:advisory/mitre.org/cve",
   "pattern": "^CVE-\\d{4}-\\d{4,}$",
+  "listed": false,
   "complete_list": "https://github.com/CVEProject/cvelistV5",
-  "record_url": "https://www.cve.org/CVERecord?id={id}",
-  "why_not_listed": "Large and changes daily; the provider publishes a complete, current list."
+  "why_not_listed": "Large and changes daily; the provider publishes a complete, current list.",
+  "rules": {
+    "default": {"url": "https://www.cve.org/CVERecord?id={id}"}
+  }
 }
 ```
+
+| Field | Meaning |
+|---|---|
+| `secid` | The SecID of the source. |
+| `pattern` | The identifier's shape, the same as the registry's regex. |
+| `listed` | `false` when the source has no CSV (huge, high-churn or low-value). Default `true`. |
+| `complete_list`, `why_not_listed` | For an unlisted source: where the provider's full list is, and why it is not copied here. |
+| `rules` | Named rules. `default` is required. Each has `url` (a template with `{id}`, or a fixed URL, `https://` only) and an optional `note`. |
 
 ## Rules
 
