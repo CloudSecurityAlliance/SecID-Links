@@ -41,18 +41,23 @@ advisory/org/mitre/cve.rules.json
 
 ```csv
 id,link
-AC-2,
-AC-2(1),
+AC-2,rule:control-page
+AC-2(1),rule:control-page
 V-230221,rule:document-zip
 X-1,https://example.org/odd-page-for-x1
+X-2,
 ```
+
+`X-2` exists, but where it lives is not known yet.
 
 | Column | Required | Meaning |
 |---|---|---|
 | `id` | Yes | The identifier in the provider's exact form (`AC-2(1)`, `RHSA-2026:0932`, `V-230221`). No normalisation: no lowercasing, no character stripping. Unique within the file. |
-| `link` | No | How to reach the item. **Blank**: the source's `default` rule. **`rule:<name>`**: the named rule in `<source>.rules.json`. **`https://...`**: a direct link, for an item whose link follows no rule. |
+| `link` | Yes (the cell may be empty) | How to reach the item, stated on every row: **`rule:<name>`**, a named rule in `<source>.rules.json`; **`https://...`**, a direct link; or **empty**, meaning *the identifier is known to exist but its link has not been found yet*. Empty is never a fallback to some other rule: it marks a gap to fill. |
 
 Quote a field (`"..."`) when it contains a comma, a quote or a line break, as RFC 4180 says.
+
+**Empty links are the to-do list.** Every row with an empty `link` is an identifier we know about but cannot yet send anyone to. Counting them per source shows what is missing and needs finding; filling one in is fixing a gap, not changing a rule.
 
 **`<source>.meta.json`**:
 
@@ -67,14 +72,15 @@ Quote a field (`"..."`) when it contains a comma, a quote or a line break, as RF
 }
 ```
 
-**`<source>.rules.json`**: how identifiers are matched and how their links are built. Every rule is a URL template (`{id}` is replaced by the identifier) or a fixed URL. The `default` rule applies to every row whose `link` is blank. A source that is not listed has a rules file and no CSV.
+**`<source>.rules.json`**: how identifiers are matched and how their links are built. Every rule is a URL template (`{id}` is replaced by the identifier) or a fixed URL, and applies only where a row names it. A source that is not listed has a rules file and no CSV, and names its rule in `lookup_rule`.
 
 ```json
 {
   "secid": "secid:control/disa.mil/rhel-8",
   "pattern": "^V-\\d+$",
+  "listed": true,
   "rules": {
-    "default": {"url": "https://dl.dod.cyber.mil/wp-content/uploads/stigs/zip/U_RHEL_8_V2R8_STIG.zip",
+    "document-zip": {"url": "https://dl.dod.cyber.mil/wp-content/uploads/stigs/zip/U_RHEL_8_V2R8_STIG.zip",
                 "note": "DISA publishes no per-rule page; the rule is inside this document."}
   }
 }
@@ -87,8 +93,9 @@ Quote a field (`"..."`) when it contains a comma, a quote or a line break, as RF
   "listed": false,
   "complete_list": "https://github.com/CVEProject/cvelistV5",
   "why_not_listed": "Large and changes daily; the provider publishes a complete, current list.",
+  "lookup_rule": "cve-record",
   "rules": {
-    "default": {"url": "https://www.cve.org/CVERecord?id={id}"}
+    "cve-record": {"url": "https://www.cve.org/CVERecord?id={id}"}
   }
 }
 ```
@@ -97,9 +104,10 @@ Quote a field (`"..."`) when it contains a comma, a quote or a line break, as RF
 |---|---|
 | `secid` | The SecID of the source. |
 | `pattern` | The identifier's shape, the same as the registry's regex. |
-| `listed` | `false` when the source has no CSV (huge, high-churn or low-value). Default `true`. |
+| `listed` | Required. `true` when the source has a CSV; `false` when it has none (huge, high-churn or low-value). |
 | `complete_list`, `why_not_listed` | For an unlisted source: where the provider's full list is, and why it is not copied here. |
-| `rules` | Named rules. `default` is required. Each has `url` (a template with `{id}`, or a fixed URL, `https://` only) and an optional `note`. |
+| `lookup_rule` | For an unlisted source: the rule that builds the link for any identifier matching `pattern`. |
+| `rules` | Named rules. Each has `url` (a template with `{id}`, or a fixed URL, `https://` only) and an optional `note`. A rule applies only where a CSV row or `lookup_rule` names it, and every rule a CSV names must exist here. |
 
 ## Rules
 
@@ -109,7 +117,7 @@ Quote a field (`"..."`) when it contains a comma, a quote or a line break, as RF
 
 ## How resolvers use it
 
-SecID's resolver checks the registry's regex first, then the list here. An identifier that matches the regex but is not listed is still returned, flagged as not in the list as of its generation date, because a list always lags its provider a little. A source with only rules is checked against the regex alone.
+SecID's resolver checks the registry's regex first, then the list here. An identifier that matches the regex but is not listed is still returned, flagged as not in the list as of its generation date, because a list always lags its provider a little. A listed identifier with an empty link is returned as found, with no link and a note that its link has not been found yet. A source with only rules is checked against the regex and linked through its `lookup_rule`.
 
 Design and status: [SecID #584](https://github.com/CloudSecurityAlliance/SecID/issues/584).
 
