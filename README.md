@@ -37,7 +37,13 @@ advisory/org/mitre/cve.rules.json
 
 ## File formats
 
-**`<source>.csv`**: one identifier per row, sorted by `id`, UTF-8, [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180) CSV with a header row.
+**`<source>.csv`**: one identifier per row, UTF-8, [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180) CSV with a header row.
+
+**Byte-for-byte stable, so that a regeneration changes only the rows that really changed:**
+
+- **Rows are sorted by `id` in plain code point order** (the same as UTF-8 byte order): Python `sorted()`, `LC_ALL=C sort`, JavaScript's default `sort()` on strings in the BMP. Never a locale-aware or "natural" sort, which differ between machines. This puts `AC-10` before `AC-2`, which is fine: the files are read by programs, and the order exists so that diffs stay small.
+- `\n` line endings, a final newline, no byte-order mark, no trailing spaces.
+- Fields are quoted only when RFC 4180 requires it (a comma, a quote or a line break).
 
 ```csv
 id,link
@@ -54,8 +60,6 @@ X-2,
 |---|---|---|
 | `id` | Yes | The identifier in the provider's exact form (`AC-2(1)`, `RHSA-2026:0932`, `V-230221`). No normalisation: no lowercasing, no character stripping. Unique within the file. |
 | `link` | Yes (the cell may be empty) | How to reach the item, stated on every row: **`rule:<name>`**, a named rule in `<source>.rules.json`; **`https://...`**, a direct link; or **empty**, meaning *the identifier is known to exist but its link has not been found yet*. Empty is never a fallback to some other rule: it marks a gap to fill. |
-
-Quote a field (`"..."`) when it contains a comma, a quote or a line break, as RFC 4180 says.
 
 **Empty links are the to-do list.** Every row with an empty `link` is an identifier we know about but cannot yet send anyone to. Counting them per source shows what is missing and needs finding; filling one in is fixing a gap, not changing a rule.
 
